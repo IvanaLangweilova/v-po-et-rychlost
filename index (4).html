@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rychlost – převody, výpočty a setkání dvou vozidel</title>
+  <style>
+    :root{
+      --bg1:#dbeafe;
+      --bg2:#dcfce7;
+      --bg3:#fef3c7;
+      --dark:#0f172a;
+      --muted:#475569;
+      --line:#cbd5e1;
+    }
+
+    *{ box-sizing:border-box; }
+
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(135deg, var(--bg1), var(--bg2), var(--bg3));
+      color:var(--dark);
+    }
+
+    .page{
+      max-width:1320px;
+      margin:0 auto;
+      padding:24px;
+    }
+
+    header{
+      background:rgba(255,255,255,0.92);
+      border:2px solid rgba(255,255,255,0.95);
+      box-shadow:0 18px 40px rgba(15,23,42,0.13);
+      border-radius:28px;
+      padding:28px;
+      text-align:center;
+      margin-bottom:22px;
+    }
+
+    h1{
+      margin:0 0 10px;
+      font-size:42px;
+      letter-spacing:1px;
+      color:#1d4ed8;
+    }
+
+    .subtitle{
+      font-size:18px;
+      line-height:1.55;
+      color:var(--muted);
+      max-width:1050px;
+      margin:0 auto;
+    }
+
+    .author{
+      margin-top:14px;
+      font-size:15px;
+      color:#334155;
+      font-weight:bold;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap:22px;
+      align-items:start;
+    }
+
+    .card{
+      background:rgba(255,255,255,0.94);
+      border-radius:26px;
+      padding:22px;
+      box-shadow:0 18px 35px rgba(15,23,42,0.12);
+      border:1px solid rgba(255,255,255,0.9);
+    }
+
+    .card h2{
+      margin:0 0 16px;
+      font-size:25px;
+      color:#0f172a;
+    }
+
+    .scene-wrap{
+      background:linear-gradient(180deg,#e0f2fe,#dbeafe);
+      border:3px solid #60a5fa;
+      border-radius:22px;
+      padding:18px;
+      margin-bottom:18px;
+    }
+
+    .scene-title{
+      font-weight:bold;
+      font-size:20px;
+      text-align:center;
+      margin-bottom:12px;
+      color:#1e3a8a;
+    }
+
+    .scene{
+      position:relative;
+      height:290px;
+      border-radius:18px;
+      overflow:hidden;
+      border:2px solid rgba(37,99,235,0.18);
+      background:#eef2ff;
+    }
+
+    .sky{
+      position:absolute;
+      inset:0 0 40% 0;
+      background:linear-gradient(180deg,#93c5fd,#dbeafe);
+    }
+
+    .water{
+      position:absolute;
+      inset:55% 0 0 0;
+      background:linear-gradient(180deg,#67e8f9,#0891b2);
+    }
+
+    .road{
+      position:absolute;
+      left:0; right:0; bottom:0;
+      height:40%;
+      background:linear-gradient(180deg,#6b7280,#374151);
+    }
+
+    .road-line{
+      position:absolute;
+      left:0; right:0;
+      bottom:18%;
+      height:8px;
+      background:repeating-linear-gradient(
+        90deg,
+        #f8fafc 0 40px,
+        transparent 40px 80px
+      );
+      opacity:0.9;
+    }
+
+    .shore{
+      position:absolute;
+      left:0; right:0; top:52%;
+      height:4%;
+      background:#fcd34d;
+    }
+
+    .object{
+      position:absolute;
+      bottom:12%;
+      transform:translateX(-50%);
+      transition:left .25s ease;
+      font-size:56px;
+      user-select:none;
+      text-shadow:0 4px 6px rgba(0,0,0,0.15);
+    }
+
+    .object.boat{
+      bottom:22%;
+    }
+
+    .label{
+      position:absolute;
+      transform:translateX(-50%);
+      background:rgba(255,255,255,0.95);
+      padding:6px 10px;
+      border-radius:999px;
+      font-size:13px;
+      font-weight:bold;
+      border:1px solid #bfdbfe;
+      white-space:nowrap;
+    }
+
+    .meet-marker{
+      position:absolute;
+      top:24px;
+      transform:translateX(-50%);
+      display:none;
+      text-align:center;
+    }
+
+    .meet-pin{
+      width:20px;
+      height:20px;
+      margin:0 auto 6px;
+      border-radius:50%;
+      background:#dc2626;
+      border:3px solid white;
+      box-shadow:0 4px 10px rgba(0,0,0,.25);
+    }
+
+    .meet-text{
+      background:rgba(255,255,255,0.96);
+      border:1px solid #fecaca;
+      border-radius:12px;
+      padding:6px 10px;
+      font-size:13px;
+      font-weight:bold;
+      color:#991b1b;
+    }
+
+    .display{
+      background:#020617;
+      color:#22c55e;
+      border-radius:18px;
+      padding:18px;
+      text-align:center;
+      font-size:28px;
+      font-weight:bold;
+      letter-spacing:1px;
+      box-shadow: inset 0 0 20px rgba(34,197,94,0.22);
+      margin:18px 0;
+      min-height:70px;
+    }
+
+    label{
+      display:block;
+      font-weight:bold;
+      margin-bottom:7px;
+      font-size:15px;
+    }
+
+    input, select{
+      width:100%;
+      padding:13px 15px;
+      border-radius:14px;
+      border:2px solid var(--line);
+      font-size:17px;
+      background:#fff;
+      outline:none;
+    }
+
+    input:focus, select:focus{
+      border-color:#2563eb;
+      box-shadow:0 0 0 4px rgba(37,99,235,0.14);
+    }
+
+    .input-row{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
+      margin-bottom:16px;
+    }
+
+    .triple{
+      display:grid;
+      grid-template-columns:1fr 1fr 1fr;
+      gap:12px;
+      margin-bottom:16px;
+    }
+
+    .mode-box{
+      background:#eff6ff;
+      border:1px solid #bfdbfe;
+      padding:15px;
+      border-radius:18px;
+      margin-bottom:16px;
+    }
+
+    .hint{
+      color:var(--muted);
+      font-size:14px;
+      line-height:1.5;
+      margin-top:8px;
+    }
+
+    .quick{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin-top:14px;
+    }
+
+    button{
+      border:none;
+      border-radius:999px;
+      padding:10px 14px;
+      font-size:15px;
+      font-weight:bold;
+      cursor:pointer;
+      background:#dbeafe;
+      color:#1e3a8a;
+      transition:.2s;
+    }
+
+    button:hover{
+      transform:translateY(-1px);
+      background:#bfdbfe;
+    }
+
+    .results{
+      display:grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap:12px;
+    }
+
+    .unit{
+      border-radius:18px;
+      padding:15px;
+      color:white;
+      min-height:105px;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      box-shadow:0 10px 20px rgba(15,23,42,0.12);
+    }
+
+    .unit:nth-child(1){background:linear-gradient(135deg,#2563eb,#1d4ed8);}
+    .unit:nth-child(2){background:linear-gradient(135deg,#0891b2,#0e7490);}
+    .unit:nth-child(3){background:linear-gradient(135deg,#16a34a,#15803d);}
+    .unit:nth-child(4){background:linear-gradient(135deg,#ea580c,#c2410c);}
+    .unit:nth-child(5){background:linear-gradient(135deg,#7c3aed,#6d28d9);}
+    .unit:nth-child(6){background:linear-gradient(135deg,#db2777,#be185d);}
+    .unit:nth-child(7){background:linear-gradient(135deg,#0f766e,#115e59);}
+    .unit:nth-child(8){background:linear-gradient(135deg,#475569,#334155);}
+
+    .unit .top{
+      display:flex;
+      justify-content:space-between;
+      gap:8px;
+      align-items:flex-start;
+    }
+
+    .symbol{
+      font-size:22px;
+      font-weight:bold;
+    }
+
+    .spoken{
+      font-size:14px;
+      opacity:.9;
+      text-align:right;
+    }
+
+    .value{
+      font-size:20px;
+      font-weight:bold;
+      word-break:break-word;
+      margin-top:12px;
+    }
+
+    .full{
+      font-size:13px;
+      opacity:.92;
+      margin-top:4px;
+    }
+
+    .answerBox{
+      margin-top:18px;
+      background:#f0fdf4;
+      border:2px solid #bbf7d0;
+      border-radius:20px;
+      padding:18px;
+      font-size:16px;
+      line-height:1.6;
+    }
+
+    .answerBox strong{
+      color:#166534;
+    }
+
+    .exampleBox{
+      margin-top:16px;
+      background:#fff7ed;
+      border:2px solid #fed7aa;
+      border-radius:20px;
+      padding:18px;
+      line-height:1.6;
+      font-size:16px;
+    }
+
+    .formula{
+      display:grid;
+      grid-template-columns: repeat(2,1fr);
+      gap:10px;
+      margin-top:14px;
+    }
+
+    .formula div{
+      background:#ffffff;
+      border:1px solid #fed7aa;
+      border-radius:14px;
+      padding:11px;
+      text-align:center;
+      font-weight:bold;
+      color:#7c2d12;
+    }
+
+    .law{
+      margin-top:14px;
+      background:#fefce8;
+      border:2px solid #fde68a;
+      border-radius:18px;
+      padding:14px;
+      font-size:15px;
+      line-height:1.5;
+    }
+
+    footer{
+      text-align:center;
+      margin-top:18px;
+      color:#475569;
+      font-size:14px;
+    }
+
+    @media (max-width:980px){
+      .grid{ grid-template-columns:1fr; }
+      h1{ font-size:34px; }
+      .results{ grid-template-columns:1fr; }
+      .input-row,.triple,.formula{ grid-template-columns:1fr; }
+      .scene{ height:320px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <h1>RYCHLOST</h1>
+      <p class="subtitle">
+        Rychlost nám říká, jakou dráhu těleso urazí za určitý čas. Používáme ji u aut, vlaků, kol, běžců,
+        lodí, letadel i v běžném životě. Nejčastěji se zapisuje v jednotkách km/h nebo m/s.
+      </p>
+      <p class="subtitle" style="margin-top:10px;">
+        <strong>K čemu je to dobré?</strong> Když rozumíš rychlosti, dokážeš číst dopravní značky,
+        odhadnout dobu cesty, porovnat vozidla, počítat setkání dvou těles a správně převádět jednotky.
+      </p>
+      <div class="author">Autorka: Mgr. Ivana Langweilová</div>
+    </header>
+
+    <main class="grid">
+      <section class="card">
+        <h2>Model pohybu</h2>
+
+        <div class="scene-wrap">
+          <div class="scene-title" id="sceneTitle">SETKÁNÍ DVOU AUT</div>
+
+          <div class="scene" id="scene">
+            <div class="sky"></div>
+            <div class="shore" id="shore" style="display:none;"></div>
+            <div class="water" id="waterLayer" style="display:none;"></div>
+            <div class="road" id="roadLayer"></div>
+            <div class="road-line" id="roadLine"></div>
+
+            <div class="object" id="obj1">🚗</div>
+            <div class="object" id="obj2">🚙</div>
+
+            <div class="label" id="label1">Vozidlo A</div>
+            <div class="label" id="label2">Vozidlo B</div>
+
+            <div class="meet-marker" id="meetMarker">
+              <div class="meet-pin"></div>
+              <div class="meet-text" id="meetText">Místo setkání</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="display" id="mainDisplay">60 km/h</div>
+
+        <div class="mode-box">
+          <div class="input-row">
+            <div>
+              <label for="modeSelect">Co chceš dělat?</label>
+              <select id="modeSelect">
+                <option value="convert" selected>Převod rychlosti na jiné jednotky</option>
+                <option value="meeting">Setkání dvou vozidel proti sobě</option>
+                <option value="overtake">Dojíždění / předjetí ve stejném směru</option>
+              </select>
+            </div>
+            <div>
+              <label for="transportSelect">Prostředí / dopravní prostředek</label>
+              <select id="transportSelect">
+                <option value="road" selected>Silnice – auta</option>
+                <option value="water">Voda – lodičky</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="convertBox">
+            <div class="input-row">
+              <div>
+                <label for="valueInput">Zadej rychlost:</label>
+                <input id="valueInput" type="number" step="any" value="60" min="0" />
+              </div>
+              <div>
+                <label for="unitSelect">Vyber jednotku:</label>
+                <select id="unitSelect">
+                  <option value="kmh" selected>km/h – kilometr za hodinu</option>
+                  <option value="ms">m/s – metr za sekundu</option>
+                  <option value="cms">cm/s – centimetr za sekundu</option>
+                  <option value="mph">mph – míle za hodinu</option>
+                  <option value="knot">kn – uzel (námořní)</option>
+                </select>
+              </div>
+            </div>
+            <div class="hint">
+              Tento režim slouží jen k převodu jednotek rychlosti. Zadej číslo a vyber jednotku.
+            </div>
+          </div>
+
+          <div id="meetingBox" style="display:none;">
+            <div class="triple">
+              <div>
+                <label for="distanceInput">Vzdálenost mezi vozidly [km]:</label>
+                <input id="distanceInput" type="number" step="any" value="180" min="0" />
+              </div>
+              <div>
+                <label for="speed1Input">Rychlost vozidla A [km/h]:</label>
+                <input id="speed1Input" type="number" step="any" value="60" min="0" />
+              </div>
+              <div>
+                <label for="speed2Input">Rychlost vozidla B [km/h]:</label>
+                <input id="speed2Input" type="number" step="any" value="90" min="0" />
+              </div>
+            </div>
+            <div class="hint">
+              Vozidla vyjedou současně proti sobě. Program vypočítá, za jak dlouho se setkají a kolik kilometrů ujede každé z nich.
+            </div>
+          </div>
+
+          <div id="overtakeBox" style="display:none;">
+            <div class="triple">
+              <div>
+                <label for="gapInput">Počáteční náskok předního vozidla [km]:</label>
+                <input id="gapInput" type="number" step="any" value="30" min="0" />
+              </div>
+              <div>
+                <label for="rearSpeedInput">Rychlost zadního vozidla [km/h]:</label>
+                <input id="rearSpeedInput" type="number" step="any" value="100" min="0" />
+              </div>
+              <div>
+                <label for="frontSpeedInput">Rychlost předního vozidla [km/h]:</label>
+                <input id="frontSpeedInput" type="number" step="any" value="70" min="0" />
+              </div>
+            </div>
+            <div class="hint">
+              Zadní vozidlo musí být rychlejší než přední, jinak k dojetí nedojde.
+            </div>
+          </div>
+
+          <div class="quick">
+            <button data-v="36" data-u="kmh">36 km/h</button>
+            <button data-v="50" data-u="kmh">50 km/h</button>
+            <button data-v="90" data-u="kmh">90 km/h</button>
+            <button data-v="10" data-u="ms">10 m/s</button>
+            <button data-v="20" data-u="knot">20 uzlů</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Přepočet a výpočty</h2>
+
+        <div class="results" id="results"></div>
+
+        <div class="answerBox" id="answerBox">
+          <strong>Výsledek:</strong> Zadej údaje a aplikace ti vypočítá výsledek.
+        </div>
+
+        <div class="exampleBox">
+          <strong>Příklad pro žáky:</strong><br>
+          Z města A vyjede auto rychlostí 60 km/h a z města B proti němu druhé auto rychlostí 90 km/h.
+          Města jsou od sebe vzdálena 180 km. Jak dlouho potrvá, než se auta setkají?<br><br>
+
+          <strong>Postup:</strong><br>
+          1. Sečteme rychlosti: 60 + 90 = 150 km/h<br>
+          2. Čas vypočítáme: t = s / v = 180 / 150 = 1,2 h<br>
+          3. 1,2 h = 1 hodina a 12 minut<br>
+          4. První auto ujede 60 · 1,2 = 72 km, druhé auto 90 · 1,2 = 108 km
+        </div>
+
+        <div class="exampleBox">
+          <strong>Zapamatuj si důležité vzorce:</strong>
+          <div class="formula">
+            <div>Rychlost: v = s / t</div>
+            <div>Dráha: s = v · t</div>
+            <div>Čas: t = s / v</div>
+            <div>Setkání proti sobě: t = s / (v₁ + v₂)</div>
+            <div>Dojíždění: t = s / (v₁ − v₂)</div>
+            <div>Průměrná rychlost: vₚ = celková dráha / celkový čas</div>
+          </div>
+
+          <div class="law">
+            <strong>Důležité převody:</strong><br>
+            1 m/s = 3,6 km/h<br>
+            1 km/h = 0,2778 m/s<br>
+            1 mph ≈ 1,609 km/h<br>
+            1 uzel (kn) = 1,852 km/h
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      Webová učební pomůcka pro převody jednotek rychlosti a řešení slovních úloh o pohybu.
+    </footer>
+  </div>
+
+  <script>
+    const modeSelect = document.getElementById("modeSelect");
+    const transportSelect = document.getElementById("transportSelect");
+    const convertBox = document.getElementById("convertBox");
+    const meetingBox = document.getElementById("meetingBox");
+    const overtakeBox = document.getElementById("overtakeBox");
+
+    const valueInput = document.getElementById("valueInput");
+    const unitSelect = document.getElementById("unitSelect");
+
+    const distanceInput = document.getElementById("distanceInput");
+    const speed1Input = document.getElementById("speed1Input");
+    const speed2Input = document.getElementById("speed2Input");
+
+    const gapInput = document.getElementById("gapInput");
+    const rearSpeedInput = document.getElementById("rearSpeedInput");
+    const frontSpeedInput = document.getElementById("frontSpeedInput");
+
+    const mainDisplay = document.getElementById("mainDisplay");
+    const results = document.getElementById("results");
+    const answerBox = document.getElementById("answerBox");
+
+    const sceneTitle = document.getElementById("sceneTitle");
+    const roadLayer = document.getElementById("roadLayer");
+    const roadLine = document.getElementById("roadLine");
+    const waterLayer = document.getElementById("waterLayer");
+    const shore = document.getElementById("shore");
+    const obj1 = document.getElementById("obj1");
+    const obj2 = document.getElementById("obj2");
+    const label1 = document.getElementById("label1");
+    const label2 = document.getElementById("label2");
+    const meetMarker = document.getElementById("meetMarker");
+    const meetText = document.getElementById("meetText");
+
+    const units = {
+      kmh: { symbol:"km/h", spoken:"kilometr za hodinu", full:"kilometr za hodinu", toKmh:1 },
+      ms: { symbol:"m/s", spoken:"metr za sekundu", full:"metr za sekundu", toKmh:3.6 },
+      cms: { symbol:"cm/s", spoken:"centimetr za sekundu", full:"centimetr za sekundu", toKmh:0.036 },
+      mph: { symbol:"mph", spoken:"míle za hodinu", full:"mile per hour", toKmh:1.609344 },
+      knot: { symbol:"kn", spoken:"uzel", full:"námořní uzel", toKmh:1.852 }
+    };
+
+    const outputOrder = ["kmh","ms","cms","mph","knot"];
+
+    function readPositive(el){
+      const v = parseFloat(el.value);
+      if(isNaN(v) || v < 0) return 0;
+      return v;
+    }
+
+    function formatNumber(n, maxDecimals = 6){
+      if (!isFinite(n)) return "—";
+      const abs = Math.abs(n);
+      if (abs !== 0 && (abs >= 1e10 || abs < 1e-6)) {
+        return n.toExponential(4).replace(".", ",");
+      }
+      return new Intl.NumberFormat("cs-CZ", {
+        maximumFractionDigits: maxDecimals,
+        minimumFractionDigits: 0
+      }).format(n);
+    }
+
+    function hoursToText(h){
+      const wholeHours = Math.floor(h);
+      const minutes = Math.round((h - wholeHours) * 60);
+
+      if(wholeHours === 0){
+        return `${minutes} min`;
+      }
+      if(minutes === 60){
+        return `${wholeHours + 1} h`;
+      }
+      if(minutes === 0){
+        return `${wholeHours} h`;
+      }
+      return `${wholeHours} h ${minutes} min`;
+    }
+
+    function toKmh(value, unit){
+      return value * units[unit].toKmh;
+    }
+
+    function fromKmh(kmh, unit){
+      return kmh / units[unit].toKmh;
+    }
+
+    function updateTransport(){
+      const mode = modeSelect.value;
+      const transport = transportSelect.value;
+
+      if(transport === "road"){
+        roadLayer.style.display = "block";
+        roadLine.style.display = "block";
+        waterLayer.style.display = "none";
+        shore.style.display = "none";
+        obj1.textContent = "🚗";
+        obj2.textContent = mode === "overtake" ? "🚙" : "🚙";
+        obj1.className = "object";
+        obj2.className = "object";
+        label1.textContent = mode === "overtake" ? "Zadní auto" : "Auto A";
+        label2.textContent = mode === "overtake" ? "Přední auto" : "Auto B";
+        sceneTitle.textContent = mode === "convert"
+          ? "UKÁZKA RYCHLOSTI NA SILNICI"
+          : (mode === "meeting" ? "SETKÁNÍ DVOU AUT" : "DOJÍŽDĚNÍ / PŘEDJETÍ AUT");
+      } else {
+        roadLayer.style.display = "none";
+        roadLine.style.display = "none";
+        waterLayer.style.display = "block";
+        shore.style.display = "block";
+        obj1.textContent = "⛵";
+        obj2.textContent = "🚤";
+        obj1.className = "object boat";
+        obj2.className = "object boat";
+        label1.textContent = mode === "overtake" ? "Zadní loď" : "Loď A";
+        label2.textContent = mode === "overtake" ? "Přední loď" : "Loď B";
+        sceneTitle.textContent = mode === "convert"
+          ? "UKÁZKA RYCHLOSTI NA VODĚ"
+          : (mode === "meeting" ? "SETKÁNÍ DVOU LODÍ" : "DOJÍŽDĚNÍ / PŘEDJETÍ LODÍ");
+      }
+    }
+
+    function updateModeVisibility(){
+      const mode = modeSelect.value;
+      convertBox.style.display = mode === "convert" ? "block" : "none";
+      meetingBox.style.display = mode === "meeting" ? "block" : "none";
+      overtakeBox.style.display = mode === "overtake" ? "block" : "none";
+      updateTransport();
+    }
+
+    function drawConvertScene(speedKmh){
+      meetMarker.style.display = "none";
+
+      const percent1 = Math.max(8, Math.min(32, 8 + speedKmh / 8));
+      const percent2 = Math.max(68, Math.min(92, 92 - speedKmh / 10));
+
+      obj1.style.left = percent1 + "%";
+      obj2.style.left = percent2 + "%";
+
+      label1.style.left = percent1 + "%";
+      label2.style.left = percent2 + "%";
+      label1.style.top = transportSelect.value === "road" ? "56%" : "50%";
+      label2.style.top = transportSelect.value === "road" ? "56%" : "50%";
+
+      label1.textContent = transportSelect.value === "road" ? "Pomalé auto" : "Pomalejší loď";
+      label2.textContent = transportSelect.value === "road" ? "Rychlejší auto" : "Rychlejší loď";
+    }
+
+    function drawMeetingScene(distance, v1, v2){
+      const total = v1 + v2;
+      let meetPercent = 50;
+      if(total > 0){
+        meetPercent = 8 + (v1 / total) * 84;
+      }
+
+      obj1.style.left = "8%";
+      obj2.style.left = "92%";
+      label1.style.left = "12%";
+      label2.style.left = "88%";
+      label1.style.top = transportSelect.value === "road" ? "56%" : "50%";
+      label2.style.top = transportSelect.value === "road" ? "56%" : "50%";
+
+      meetMarker.style.display = total > 0 ? "block" : "none";
+      meetMarker.style.left = meetPercent + "%";
+      meetText.textContent = `Místo setkání: ${formatNumber((distance * v1 / total), 2)} km od A`;
+    }
+
+    function drawOvertakeScene(gap, rearSpeed, frontSpeed){
+      obj1.style.left = "18%";
+      obj2.style.left = "58%";
+      label1.style.left = "18%";
+      label2.style.left = "58%";
+      label1.style.top = transportSelect.value === "road" ? "56%" : "50%";
+      label2.style.top = transportSelect.value === "road" ? "56%" : "50%";
+
+      const canCatch = rearSpeed > frontSpeed;
+      meetMarker.style.display = canCatch ? "block" : "none";
+      meetMarker.style.left = "76%";
+      meetText.textContent = "Místo dojetí";
+    }
+
+    function updateResultsCards(speedKmh){
+      results.innerHTML = "";
+      outputOrder.forEach(key => {
+        const u = units[key];
+        const converted = fromKmh(speedKmh, key);
+
+        const card = document.createElement("div");
+        card.className = "unit";
+        card.innerHTML = `
+          <div class="top">
+            <div class="symbol">${u.symbol}</div>
+            <div class="spoken">${u.spoken}</div>
+          </div>
+          <div>
+            <div class="value">${formatNumber(converted, 8)} ${u.symbol}</div>
+            <div class="full">${u.full}</div>
+          </div>
+        `;
+        results.appendChild(card);
+      });
+    }
+
+    function updateConvert(){
+      const value = readPositive(valueInput);
+      const unit = unitSelect.value;
+      const kmh = toKmh(value, unit);
+
+      mainDisplay.textContent = `${formatNumber(value, 6)} ${units[unit].symbol}`;
+      updateResultsCards(kmh);
+      drawConvertScene(kmh);
+
+      answerBox.innerHTML = `
+        <strong>Výsledek:</strong><br>
+        Zadaná rychlost je <strong>${formatNumber(kmh, 4)} km/h</strong>.<br>
+        To je například <strong>${formatNumber(fromKmh(kmh, "ms"), 4)} m/s</strong>.
+      `;
+    }
+
+    function updateMeeting(){
+      const distance = readPositive(distanceInput);
+      const v1 = readPositive(speed1Input);
+      const v2 = readPositive(speed2Input);
+      const sum = v1 + v2;
+
+      mainDisplay.textContent = `${formatNumber(v1, 3)} km/h a ${formatNumber(v2, 3)} km/h`;
+      updateResultsCards(v1);
+      drawMeetingScene(distance, v1, v2);
+
+      if(sum <= 0){
+        answerBox.innerHTML = `<strong>Výsledek:</strong><br>Zadej alespoň jednu nenulovou rychlost.`;
+        return;
+      }
+
+      const t = distance / sum;
+      const s1 = v1 * t;
+      const s2 = v2 * t;
+
+      answerBox.innerHTML = `
+        <strong>Výsledek slovní úlohy:</strong><br>
+        Vozidla se setkají za <strong>${formatNumber(t, 4)} h</strong>, tedy asi <strong>${hoursToText(t)}</strong>.<br>
+        Vozidlo A ujede <strong>${formatNumber(s1, 3)} km</strong>.<br>
+        Vozidlo B ujede <strong>${formatNumber(s2, 3)} km</strong>.<br><br>
+
+        <strong>Výpočet:</strong><br>
+        t = s / (v₁ + v₂) = ${formatNumber(distance, 3)} / (${formatNumber(v1, 3)} + ${formatNumber(v2, 3)}) = ${formatNumber(t, 4)} h
+      `;
+    }
+
+    function updateOvertake(){
+      const gap = readPositive(gapInput);
+      const rear = readPositive(rearSpeedInput);
+      const front = readPositive(frontSpeedInput);
+      const diff = rear - front;
+
+      mainDisplay.textContent = `${formatNumber(rear, 3)} km/h a ${formatNumber(front, 3)} km/h`;
+      updateResultsCards(rear);
+      drawOvertakeScene(gap, rear, front);
+
+      if(diff <= 0){
+        answerBox.innerHTML = `
+          <strong>Výsledek:</strong><br>
+          Zadní vozidlo musí být rychlejší než přední. Jinak k dojetí nedojde.
+        `;
+        return;
+      }
+
+      const t = gap / diff;
+      const rearDistance = rear * t;
+      const frontDistance = front * t;
+
+      answerBox.innerHTML = `
+        <strong>Výsledek slovní úlohy:</strong><br>
+        Zadní vozidlo dojede přední za <strong>${formatNumber(t, 4)} h</strong>, tedy asi <strong>${hoursToText(t)}</strong>.<br>
+        Zadní vozidlo za tu dobu ujede <strong>${formatNumber(rearDistance, 3)} km</strong>.<br>
+        Přední vozidlo za tu dobu ujede <strong>${formatNumber(frontDistance, 3)} km</strong>.<br><br>
+
+        <strong>Výpočet:</strong><br>
+        t = s / (v₁ − v₂) = ${formatNumber(gap, 3)} / (${formatNumber(rear, 3)} − ${formatNumber(front, 3)}) = ${formatNumber(t, 4)} h
+      `;
+    }
+
+    function update(){
+      updateModeVisibility();
+      const mode = modeSelect.value;
+
+      if(mode === "convert") updateConvert();
+      if(mode === "meeting") updateMeeting();
+      if(mode === "overtake") updateOvertake();
+    }
+
+    modeSelect.addEventListener("change", update);
+    transportSelect.addEventListener("change", update);
+
+    valueInput.addEventListener("input", update);
+    unitSelect.addEventListener("change", update);
+
+    distanceInput.addEventListener("input", update);
+    speed1Input.addEventListener("input", update);
+    speed2Input.addEventListener("input", update);
+
+    gapInput.addEventListener("input", update);
+    rearSpeedInput.addEventListener("input", update);
+    frontSpeedInput.addEventListener("input", update);
+
+    document.querySelectorAll("button[data-v]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        modeSelect.value = "convert";
+        valueInput.value = btn.dataset.v;
+        unitSelect.value = btn.dataset.u;
+        update();
+      });
+    });
+
+    update();
+  </script>
+</body>
+</html>
